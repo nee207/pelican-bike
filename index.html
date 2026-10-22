@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鹈鹕骑车 · Pelican on a Bike</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%B2%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#0f2e45;
+    --ink-soft:#41708c;
+    --glass:rgba(255,255,255,.66);
+    --glass-brd:rgba(255,255,255,.78);
+    --accent:#ff7a3c;
+    --accent-2:#ffb347;
+    --treeD:#6ea3b0;
+    --bush:#4f8a5e;
+    --post:#8198ab;
+    --lamp:#46525f;
+    --bulb:#7a8494;
+    --glow:0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden;background:#8ecfee;color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  #stage{position:fixed;inset:0;z-index:0}
+  #stage svg{width:100%;height:100%;display:block}
+
+  .vignette{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(118% 82% at 50% 44%,rgba(0,0,0,0) 56%,rgba(7,28,47,.26) 100%);
+  }
+
+  /* ---------- 品牌 ---------- */
+  .brand{
+    position:fixed;left:18px;top:calc(16px + env(safe-area-inset-top, 0px));z-index:3;
+    display:flex;align-items:center;gap:11px;
+    padding:9px 15px 9px 10px;border-radius:18px;
+    background:var(--glass);border:1px solid var(--glass-brd);
+    backdrop-filter:blur(12px) saturate(1.25);
+    -webkit-backdrop-filter:blur(12px) saturate(1.25);
+    box-shadow:0 10px 26px rgba(12,40,60,.16);
+  }
+  .brand .logo{
+    width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    font-size:17px;
+    background:linear-gradient(140deg,var(--accent-2),var(--accent));
+    box-shadow:inset 0 -2px 6px rgba(0,0,0,.18),0 3px 8px rgba(255,122,60,.35);
+  }
+  .brand h1{font-size:14px;font-weight:750;letter-spacing:.02em;line-height:1.15}
+  .brand p{font-size:11px;font-weight:500;color:var(--ink-soft);margin-top:3px;letter-spacing:.01em}
+
+  /* ---------- 控制条 ---------- */
+  .controls{
+    position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:3;
+    display:flex;align-items:center;gap:8px;
+    padding:8px 10px;border-radius:999px;
+    background:var(--glass);border:1px solid var(--glass-brd);
+    backdrop-filter:blur(14px) saturate(1.3);
+    -webkit-backdrop-filter:blur(14px) saturate(1.3);
+    box-shadow:0 14px 34px rgba(12,40,60,.22);
+    max-width:calc(100vw - 24px);
+  }
+  .ctl{
+    flex:0 0 auto;width:36px;height:36px;display:grid;place-items:center;
+    font-size:15px;line-height:1;border:0;border-radius:50%;
+    background:rgba(15,46,69,.07);color:var(--ink);cursor:pointer;
+    transition:background .18s ease,transform .12s ease,box-shadow .18s ease;
+  }
+  .ctl:hover{background:rgba(15,46,69,.14)}
+  .ctl:active{transform:scale(.93)}
+  .ctl.on{
+    background:linear-gradient(140deg,var(--accent-2),var(--accent));
+    box-shadow:0 4px 12px rgba(255,122,60,.4);
+  }
+  .speed{display:flex;align-items:center;gap:9px;padding:0 6px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:116px;height:4px;border-radius:4px;
+    background:rgba(15,46,69,.2);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#fff;border:2px solid var(--accent);
+    box-shadow:0 2px 6px rgba(20,50,70,.28);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:12px;height:12px;border-radius:50%;background:#fff;
+    border:2px solid var(--accent);box-shadow:0 2px 6px rgba(20,50,70,.28);cursor:pointer;
+  }
+  input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(15,46,69,.2)}
+  output{
+    font-size:12px;font-weight:700;min-width:70px;text-align:right;
+    font-variant-numeric:tabular-nums;color:#12405e;letter-spacing:.01em;
+    white-space:nowrap;
+  }
+  .divider{width:1px;height:22px;background:rgba(15,46,69,.14);margin:0 2px;flex:0 0 auto}
+
+  .hint{
+    position:fixed;left:20px;bottom:calc(22px + env(safe-area-inset-bottom, 0px));z-index:3;
+    font-size:11px;color:rgba(255,255,255,.82);letter-spacing:.02em;
+    text-shadow:0 1px 4px rgba(6,24,40,.55);pointer-events:none;
+  }
+
+  .ctl:focus-visible,input[type=range]:focus-visible{
+    outline:2px solid var(--accent);outline-offset:3px;
+  }
+
+  /* ---------- SVG 主题类 ---------- */
+  .farTree{fill:var(--treeD)}
+  .bush{fill:var(--bush)}
+  .post{fill:var(--post)}
+  .lamp{fill:var(--lamp)}
+  .bulb{fill:var(--bulb)}
+  .glow{opacity:var(--glow)}
+  .star{animation:twinkle 3.4s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.22}50%{opacity:.95}}
+
+  @media (max-width:720px){
+    .brand{padding:7px 11px 7px 8px;gap:9px;border-radius:15px}
+    .brand .logo{width:29px;height:29px;font-size:15px}
+    .brand h1{font-size:12.5px}
+    .brand p{display:none}
+    .controls{gap:6px;padding:7px 8px;bottom:calc(14px + env(safe-area-inset-bottom, 0px))}
+    .ctl{width:33px;height:33px;font-size:14px}
+    input[type=range]{width:66px}
+    output{min-width:62px;font-size:10.5px}
+    .divider{display:none}
+    .hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .star{animation:none;opacity:.7}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+<svg id="scene" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">鹈鹕骑自行车</title>
+<desc id="svgDesc">一只围着橙色围巾的鹈鹕骑着蓝色自行车前进。车轮、链条、曲柄、踏板与双腿完全联动，背景有远山、树线、云与鸟群，可切换昼夜并播放踏板与车铃音效。</desc>
+
+<defs>
+  <linearGradient id="skyG" gradientUnits="userSpaceOnUse" x1="0" y1="-320" x2="0" y2="540">
+    <stop id="skyA" offset="0"    stop-color="#2f86c4"/>
+    <stop id="sky0" offset=".372" stop-color="#4aa5dd"/>
+    <stop id="sky1" offset=".636" stop-color="#94d3f0"/>
+    <stop id="sky2" offset=".849" stop-color="#d8f1fc"/>
+    <stop id="sky3" offset="1"    stop-color="#f5fdff"/>
+  </linearGradient>
+
+  <linearGradient id="roadG" gradientUnits="userSpaceOnUse" x1="0" y1="400" x2="0" y2="540">
+    <stop id="road0" offset="0" stop-color="#4f5a69"/>
+    <stop id="road1" offset="1" stop-color="#3b4451"/>
+  </linearGradient>
+
+  <radialGradient id="sunHalo">
+    <stop offset="0" stop-color="#fff9d6" stop-opacity=".95"/>
+    <stop offset=".38" stop-color="#ffe98f" stop-opacity=".42"/>
+    <stop offset="1" stop-color="#ffd75e" stop-opacity="0"/>
+  </radialGradient>
+
+  <radialGradient id="moonHalo">
+    <stop offset="0" stop-color="#e9f3ff" stop-opacity=".5"/>
+    <stop offset="1" stop-color="#cfe3ff" stop-opacity="0"/>
+  </radialGradient>
+
+  <radialGradient id="lampGlowG">
+    <stop offset="0" stop-color="#ffeaa8" stop-opacity=".9"/>
+    <stop offset=".45" stop-color="#ffe08a" stop-opacity=".38"/>
+    <stop offset="1" stop-color="#ffd87a" stop-opacity="0"/>
+  </radialGradient>
+
+  <linearGradient id="lampConeG" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffe9a8" stop-opacity=".34"/>
+    <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+  </linearGradient>
+
+  <radialGradient id="pouchG" gradientUnits="userSpaceOnUse" cx="84" cy="-142" r="30">
+    <stop offset="0" stop-color="#ffd79a"/>
+    <stop offset=".55" stop-color="#f7a95a"/>
+    <stop offset="1" stop-color="#e87f2c"/>
+  </radialGradient>
+
+  <linearGradient id="bodyG" gradientUnits="userSpaceOnUse" x1="0" y1="-134" x2="0" y2="-50">
+    <stop offset="0"   stop-color="#fffdf7"/>
+    <stop offset=".55" stop-color="#f5f1e4"/>
+    <stop offset="1"   stop-color="#e2dbc5"/>
+  </linearGradient>
+
+  <linearGradient id="wingG" gradientUnits="userSpaceOnUse" x1="10" y1="-118" x2="90" y2="-68">
+    <stop offset="0"   stop-color="#f6f1e2"/>
+    <stop offset=".55" stop-color="#ebe4d0"/>
+    <stop offset="1"   stop-color="#ded5ba"/>
+  </linearGradient>
+
+  <linearGradient id="frameG" gradientUnits="userSpaceOnUse" x1="0" y1="-72" x2="0" y2="20">
+    <stop offset="0"   stop-color="#66a3f2"/>
+    <stop offset=".55" stop-color="#2f6fd0"/>
+    <stop offset="1"   stop-color="#1d4b96"/>
+  </linearGradient>
+
+  <linearGradient id="beamG" gradientUnits="userSpaceOnUse" x1="170" y1="-62" x2="392" y2="-62">
+    <stop offset="0"  stop-color="#fff6cf" stop-opacity=".5"/>
+    <stop offset=".5" stop-color="#fff6cf" stop-opacity=".17"/>
+    <stop offset="1"  stop-color="#fff6cf" stop-opacity="0"/>
+  </linearGradient>
+
+  <radialGradient id="groundGlow">
+    <stop offset="0" stop-color="#ffe9a8" stop-opacity=".3"/>
+    <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+  </radialGradient>
+
+  <!-- 车轮：外沿 r=44，恰好触地 -->
+  <g id="wheelArt">
+    <circle r="41" fill="none" stroke="#1f2730" stroke-width="6"/>
+    <circle r="38" fill="none" stroke="#e4ebf4" stroke-width="2.2"/>
+    <circle r="35.6" fill="none" stroke="#8b99ab" stroke-width=".8"/>
+  </g>
+
+  <g id="spkArt" stroke="#a9b9cb" stroke-width="1.6" stroke-linecap="round">
+    <line x1="-35" y1="0" x2="35" y2="0"/>
+    <line x1="0" y1="-35" x2="0" y2="35"/>
+    <line x1="-24.7" y1="-24.7" x2="24.7" y2="24.7"/>
+    <line x1="24.7" y1="-24.7" x2="-24.7" y2="24.7"/>
+    <line x1="-32.3" y1="-13.4" x2="32.3" y2="13.4"/>
+    <line x1="13.4" y1="-32.3" x2="-13.4" y2="32.3"/>
+    <line x1="-13.4" y1="-32.3" x2="13.4" y2="32.3"/>
+    <line x1="32.3" y1="-13.4" x2="-32.3" y2="13.4"/>
+  </g>
+
+  <g id="cloudArt">
+    <ellipse rx="38" ry="15"/>
+    <ellipse cx="27" cy="-11" rx="24" ry="14"/>
+    <ellipse cx="-27" cy="-7"  rx="22" ry="12"/>
+    <ellipse cx="3"  cy="-17" rx="20" ry="12"/>
+  </g>
+
+  <path id="birdArt" d="M0 0Q7 -7 14 0Q21 -7 28 0"
+        fill="none" stroke-width="2.4" stroke-linecap="round"/>
+
+  <g id="treeSil2">
+    <rect x="-1.8" y="-30" width="3.6" height="30" rx="1.4"/>
+    <path d="M0 -76C-16 -76 -28 -64 -28 -50C-28 -34 -14 -24 0 -24C14 -24 28 -34 28 -50C28 -64 16 -76 0 -76Z"/>
+    <path d="M-20 -58C-26 -64 -26 -72 -20 -70C-14 -68 -12 -58 -20 -58Z"/>
+  </g>
+
+  <g id="treeSil">
+    <rect x="-1.6" y="-26" width="3.2" height="26" rx="1.2"/>
+    <path d="M0 -78L-20 -42L20 -42Z"/>
+    <path d="M0 -62L-24 -24L24 -24Z"/>
+    <path d="M0 -44L-27 -8L27 -8Z"/>
+  </g>
+
+  <g id="starArt"><path d="M0 -4.2L1 -1L4.2 0L1 1L0 4.2L-1 1L-4.2 0L-1 -1Z"/></g>
+
+  <radialGradient id="ffG">
+    <stop offset="0" stop-color="#fff8b8" stop-opacity=".95"/>
+    <stop offset=".35" stop-color="#ffe66a" stop-opacity=".45"/>
+    <stop offset="1" stop-color="#ffe66a" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+
+<!-- ================= 天空 ================= -->
+<rect x="-500" y="-320" width="1960" height="860" fill="url(#skyG)"/>
+
+<g id="stars" fill="#ffffff" opacity="0"></g>
+
+<g id="moonGroup" opacity="0">
+  <circle cx="806" cy="96" r="66" fill="url(#moonHalo)"/>
+  <circle cx="806" cy="96" r="24" fill="#f8f4e2"/>
+  <circle cx="798" cy="88" r="5"   fill="#e2ddc6" opacity=".75"/>
+  <circle cx="814" cy="104" r="3.6" fill="#e2ddc6" opacity=".6"/>
+  <circle cx="812" cy="86" r="2.4" fill="#e2ddc6" opacity=".6"/>
+  <circle cx="798" cy="106" r="2"   fill="#e2ddc6" opacity=".5"/>
+</g>
+
+<g id="sunGroup">
+  <circle cx="118" cy="72" r="92" fill="url(#sunHalo)"/>
+  <circle cx="118" cy="72" r="34" fill="#ffe27a"/>
+  <circle cx="118" cy="72" r="27" fill="#ffefab"/>
+  <g id="rays" stroke="#ffd75e" stroke-width="3" stroke-linecap="round" opacity=".5">
+    <line x1="160" y1="72" x2="177" y2="72"/>
+    <line x1="147.7" y1="101.7" x2="159.6" y2="113.6"/>
+    <line x1="118" y1="114" x2="118" y2="131"/>
+    <line x1="88.3" y1="101.7" x2="76.4" y2="113.6"/>
+    <line x1="76"  y1="72" x2="59" y2="72"/>
+    <line x1="88.3" y1="42.3" x2="76.4" y2="30.4"/>
+    <line x1="118" y1="30" x2="118" y2="13"/>
+    <line x1="147.7" y1="42.3" x2="159.6" y2="30.4"/>
+  </g>
+</g>
+
+<g id="cloudWrap" fill="#ffffff" opacity="1"></g>
+
+<!-- ================= 远景 ================= -->
+<path id="farPath"  fill="#8bb9d6" opacity=".72"/>
+<g id="farTrees"></g>
+<path id="nearPath" fill="#6fae7d" opacity=".9"/>
+
+<!-- ================= 路面 ================= -->
+<rect id="roadRect" x="-500" y="400" width="1960" height="800" fill="url(#roadG)"/>
+<rect id="roadTop" x="-500" y="400" width="1960" height="3" fill="#66717f" opacity=".8"/>
+
+<!-- 路边：灌木与路灯（压在路沿上，夜里向路面投光） -->
+<g id="midScene"></g>
+
+<line id="dashLine" x1="-600" y1="462" x2="1560" y2="462"
+      stroke="#f2f6fb" stroke-width="9" stroke-dasharray="70 50" stroke-linecap="round"/>
+<line id="bottomLine" x1="-500" y1="522" x2="1460" y2="522" stroke="#5a6675" stroke-width="2"/>
+
+<ellipse id="sh" cx="468" cy="404" rx="120" ry="5.5" fill="#141d28" opacity=".2"/>
+
+<!-- 漂浮微粒（在骑手身后） -->
+<g id="pollen" opacity="1"></g>
+<g id="fireflies" opacity="0"></g>
+
+<!-- ================= 自行车 + 鹈鹕 ================= -->
+<!-- 局部坐标：后轮轴 = 原点，y 向下，地面 y = 44 -->
+<g id="rider" transform="translate(378 351.6) scale(1.1)">
+
+  <!-- 车灯光束（夜间） -->
+  <g id="beam" opacity="0">
+    <path d="M170 -62L392 -104L392 18Z" fill="url(#beamG)"/>
+    <ellipse cx="376" cy="42" rx="66" ry="9" fill="url(#groundGlow)"/>
+  </g>
+
+  <!-- —— 远侧：曲柄 / 踏板 / 腿 / 脚 —— -->
+  <line id="crF" x1="32" y1="10" x2="16" y2="10"
+        stroke="#2a3140" stroke-width="6" stroke-linecap="round"/>
+  <g id="pdF" transform="translate(16 10)">
+    <rect x="-12" y="-3" width="24" height="7" rx="3" fill="#2b3242"/>
+  </g>
+  <path id="lgF" fill="none" stroke="#cf9c34" stroke-width="9.5"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M-19 -64L35.2 -38.3L16 10"/>
+  <g id="ftF" transform="translate(16 10)">
+    <path d="M-9 -1L-9 -4L7 -4L14 0L10 3L7 4L-2 4L-9 2Z"
+          fill="#cf9c34" stroke="#a97d27" stroke-width="1.3"/>
+  </g>
+
+  <!-- —— 车轮 —— -->
+  <g id="wR">
+    <g id="spkR"><use href="#spkArt"/><circle cx="30" cy="0" r="2.4" fill="#ff8a5c"/></g>
+    <use href="#wheelArt"/>
+    <circle r="6.5" fill="#3a4350"/>
+    <circle r="3.6" fill="#dfe6ef" stroke="#7d8b9e" stroke-width="1"/>
+  </g>
+  <g transform="translate(175 0)">
+    <g id="spkF"><use href="#spkArt"/><circle cx="30" cy="0" r="2.4" fill="#ff8a5c"/></g>
+    <use href="#wheelArt"/>
+    <circle r="3.6" fill="#dfe6ef" stroke="#7d8b9e" stroke-width="1"/>
+  </g>
+
+  <!-- —— 车架 —— -->
+  <g fill="none" stroke="url(#frameG)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0L32 10"/>
+    <path d="M0 0L-14 -50"/>
+    <path d="M32 10L-14 -50"/>
+    <path d="M-14 -50L138 -52"/>
+    <path d="M32 10L146 -34"/>
+    <path d="M138 -52L146 -34"/>
+    <path d="M146 -34L175 0"/>
+  </g>
+  <!-- 车架高光 -->
+  <path d="M-8 -55L132 -57" fill="none" stroke="#9fc8ff" stroke-width="1.5"
+        stroke-linecap="round" opacity=".55"/>
+
+  <!-- 座管 + 坐垫 -->
+  <path d="M-14 -50L-17 -58" stroke="#5b6878" stroke-width="5" stroke-linecap="round"/>
+  <path d="M-34 -60Q-22 -64 -4 -60L-2 -55Q-20 -51 -36 -56Z"
+        fill="#2b3242" stroke="#1c232e" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- 把立 + 车把 + 车铃 -->
+  <path d="M138 -52L142 -68" stroke="#3a4453" stroke-width="6" stroke-linecap="round"/>
+  <path d="M112 -74Q128 -80 156 -72" fill="none" stroke="#2b3242"
+        stroke-width="6" stroke-linecap="round"/>
+  <circle cx="112" cy="-74" r="4.6" fill="#1e2530"/>
+  <circle cx="156" cy="-72" r="4.2" fill="#1e2530"/>
+  <g id="bell" transform="rotate(0 146 -80)">
+    <circle cx="146" cy="-80" r="4.4" fill="#e8b84a" stroke="#b3872c" stroke-width="1"/>
+    <circle cx="144.4" cy="-81.4" r="1.1" fill="#fff3c9" opacity=".9"/>
+  </g>
+
+  <!-- 车灯（装在车把右端，夜间点亮） -->
+  <path d="M156 -72L162 -63" stroke="#3a4453" stroke-width="3.5" stroke-linecap="round"/>
+  <g class="glow">
+    <circle cx="164" cy="-60" r="18" fill="url(#lampGlowG)"/>
+  </g>
+  <circle cx="164" cy="-60" r="5.2" fill="#7a8494" class="bulb" stroke="#2b3242" stroke-width="1.6"/>
+
+  <!-- 尾灯 -->
+  <g id="tailLamp" opacity="0">
+    <circle cx="-35" cy="-57" r="10" fill="#ff5a4e" opacity=".28"/>
+    <circle cx="-35" cy="-57" r="3.2" fill="#ff6a5e"/>
+  </g>
+
+  <!-- 链条（外公切线 + 两链轮弧） -->
+  <path id="ch"
+        d="M-0.3 -9L31.4 -10A20 20 0 1 1 20.1 26.1L-5.4 7.2A9 9 0 0 1 -0.3 -9Z"
+        fill="none" stroke="#3b4553" stroke-width="3"
+        stroke-dasharray="5.5 4.5" stroke-linecap="round"/>
+  <!-- 牙盘 -->
+  <circle cx="32" cy="10" r="20" fill="none" stroke="#222a35" stroke-width="3"/>
+  <circle cx="32" cy="10" r="21.5" fill="none" stroke="#39424e" stroke-width="2.4"
+          stroke-dasharray="2 3.4" opacity=".9"/>
+  <circle cx="32" cy="10" r="14" fill="none" stroke="#2f3846" stroke-width="1.4"/>
+  <!-- 飞轮 -->
+  <circle cx="0" cy="0" r="8.6" fill="none" stroke="#39424e" stroke-width="2.6"
+          stroke-dasharray="2 2.6"/>
+
+  <!-- —— 近侧：曲柄 / 踏板 / 腿 / 脚 —— -->
+  <line id="crN" x1="32" y1="10" x2="48" y2="10"
+        stroke="#2a3140" stroke-width="6" stroke-linecap="round"/>
+  <g id="pdN" transform="translate(48 10)">
+    <rect x="-12" y="-3" width="24" height="7" rx="3" fill="#39414f"/>
+  </g>
+  <path id="lgN" fill="none" stroke="#f0b03a" stroke-width="10.5"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M-16 -60L41.1 -41.6L48 10"/>
+  <g id="ftN" transform="translate(48 10)">
+    <path d="M-10 -1L-10 -4.5L8 -4.5L15 0L11 3.5L7 5L-2 5L-10 2.5Z"
+          fill="#f0b03a" stroke="#c98f2c" stroke-width="1.4"/>
+  </g>
+  <!-- —— 鹈鹕身体 —— -->
+  <g id="bd">
+    <!-- 尾羽（三瓣） -->
+    <g id="tl">
+      <path d="M-34 -110C-48 -120 -62 -126 -72 -121
+               C-66 -113 -58 -107 -54 -101
+               C-62 -98 -68 -93 -72 -87
+               C-60 -87 -46 -92 -36 -98Z"
+            fill="#e6dfc9" stroke="#cfc4a6" stroke-width="1.7" stroke-linejoin="round"/>
+    </g>
+
+    <!-- 躯干 -->
+    <path d="M-46 -104C-54 -78 -44 -56 -14 -52
+             C24 -48 44 -62 46 -86
+             C48 -108 34 -126 8 -130
+             C-14 -134 -40 -124 -46 -104Z"
+          fill="url(#bodyG)" stroke="#cfc4a6" stroke-width="2.4"/>
+
+    <!-- 羽毛纹理 -->
+    <path d="M-32 -78Q-16 -70 2 -76"  fill="none" stroke="#ded4b8" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-34 -90Q-16 -82 4 -88"  fill="none" stroke="#ded4b8" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-30 -102Q-12 -94 6 -100" fill="none" stroke="#ded4b8" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-26 -111Q-10 -105 4 -110" fill="none" stroke="#e7e0cc" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- 头颈 -->
+    <g id="hd">
+      <!-- 脖颈 -->
+      <path d="M20 -104C26 -118 34 -130 46 -139"
+            fill="none" stroke="#f7f3e8" stroke-width="20" stroke-linecap="round"/>
+
+      <!-- 头 -->
+      <circle cx="58" cy="-152" r="17" fill="#fbf8ef" stroke="#cfc4a6" stroke-width="2.2"/>
+
+      <!-- 冠羽 -->
+      <path d="M45 -165Q39 -180 52 -174Q49 -184 61 -177"
+            fill="none" stroke="#e6dfc9" stroke-width="2.9" stroke-linecap="round"/>
+      <path d="M52 -167Q51 -177 60 -173"
+            fill="none" stroke="#e6dfc9" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+
+      <!-- 喙（上喙） -->
+      <path d="M72 -161L117 -154L73 -147Z"
+            fill="#ffb443" stroke="#e08c2a" stroke-width="1.4" stroke-linejoin="round"/>
+      <!-- 喉囊 -->
+      <path id="po"
+            d="M73 -147C82 -129 105 -126 117 -153
+               C102 -158 85 -154 73 -147Z"
+            fill="url(#pouchG)" stroke="#e08c2a" stroke-width="1.5" stroke-linejoin="round"/>
+
+      <!-- 眼 -->
+      <g id="eye">
+        <circle cx="65" cy="-158" r="3.3" fill="#222a35"/>
+        <circle cx="66" cy="-159.3" r="1.1" fill="#ffffff"/>
+      </g>
+      <ellipse id="lid" cx="65" cy="-158" rx="4.9" ry="3.8" fill="#fbf8ef"
+               transform="translate(65 -158) scale(1 0) translate(-65 158)"/>
+    </g>
+
+    <!-- 围巾（围住脖颈，尾端向后飘） -->
+    <path d="M25 -129Q32 -122 40 -117" fill="none" stroke="#ef6a2e" stroke-width="10.5" stroke-linecap="round"/>
+    <path d="M26 -126Q32 -121 38 -118" fill="none" stroke="#ff9a5e" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+    <path id="st" d="M26 -122L12 -126L-2 -123L-16 -127L-30 -124"
+          fill="none" stroke="#ff7a3c" stroke-width="7"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- —— 翅膀（伸向车把） —— -->
+  <path id="wg" fill="url(#wingG)" stroke="#c9bda0" stroke-width="2"
+        stroke-linejoin="round"
+        d="M14 -112C40 -122 78 -110 118 -84C126 -80 126 -74 118 -73C76 -79 38 -88 12 -97Z"/>
+  <path id="wgLine" fill="none" stroke="#dcd2b8" stroke-width="1.5"
+        d="M34 -105C58 -106 86 -98 108 -84"/>
+  <!-- 翼下阴影线 -->
+  <path fill="none" stroke="#ded5bd" stroke-width="1.6" stroke-linecap="round"
+        opacity=".85" d="M42 -92C64 -90 88 -85 104 -77"/>
+  <!-- 握把小手 -->
+  <ellipse cx="122" cy="-78" rx="6" ry="5" fill="#ebe4d0" stroke="#c9bda0" stroke-width="1.6"/>
+
+
+</g>
+
+<!-- 远飞的小鸟 -->
+<g id="flock" stroke="#3c5a74">
+  <use href="#birdArt" transform="translate(400 150)"/>
+  <use href="#birdArt" transform="translate(470 128) scale(.8)"/>
+  <use href="#birdArt" transform="translate(530 168) scale(.65)"/>
+</g>
+
+</svg>
+</div>
+
+<div class="vignette"></div>
+
+<div class="brand">
+  <span class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#fff"
+         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5.6" cy="16.6" r="3.5"/>
+      <circle cx="18.4" cy="16.6" r="3.5"/>
+      <path d="M5.6 16.6h6.2l2.6-7.2h-3.7"/>
+      <path d="M11.8 16.6 14.4 9.4l2.6 7.2"/>
+      <path d="M9.3 9.4h3.9"/>
+      <path d="M17 9.4h1.6"/>
+    </svg>
+  </span>
+  <div>
+    <h1>鹈鹕骑车中</h1>
+    <p>轮子 · 链条 · 踏板 · 腿脚 全联动</p>
+  </div>
+</div>
+
+<div class="controls" role="group" aria-label="动画控制">
+  <button id="pb" class="ctl" type="button" title="播放 / 暂停（空格）" aria-label="暂停"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6.4" y="5" width="3.6" height="14" rx="1.4" fill="currentColor"/><rect x="14" y="5" width="3.6" height="14" rx="1.4" fill="currentColor"/></svg></button>
+  <div class="speed">
+    <input id="spd" type="range" min="0.25" max="2" step="0.05" value="1" aria-label="速度倍率">
+    <output id="sv" for="spd">9.0 km/h</output>
+  </div>
+  <span class="divider" aria-hidden="true"></span>
+  <button id="nightBtn" class="ctl" type="button" title="昼夜切换（N）" aria-label="切换为夜晚"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 14.7A8.6 8.6 0 0 1 9.3 3.5a8.6 8.6 0 1 0 11.2 11.2z" fill="currentColor"/></svg></button>
+  <button id="sndBtn" class="ctl" type="button" title="音效开关（M）" aria-label="开启音效"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.2h3.4L12 5.6v12.8L7.4 14.8H4z" fill="currentColor"/><path d="M15.8 9.4l4.8 5.2M20.6 9.4l-4.8 5.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/></svg></button>
+  <button id="bellBtn" class="ctl" type="button" title="按铃（B）" aria-label="按响车铃"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6v3.6L4.8 15.4h14.4l-1.6-3V8.8A5.6 5.6 0 0 0 12 3.2z" fill="currentColor"/><path d="M9.8 17.6a2.3 2.3 0 0 0 4.4 0" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+</div>
+
+<div class="hint">空格 暂停 · N 昼夜 · B 车铃 · M 音效</div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $  = id => document.getElementById(id);
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+const ICON = {
+  pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6.4" y="5" width="3.6" height="14" rx="1.4" fill="currentColor"/><rect x="14" y="5" width="3.6" height="14" rx="1.4" fill="currentColor"/></svg>',
+  play:  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.4 5.2v13.6L19 12z" fill="currentColor"/></svg>',
+  moon:  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 14.7A8.6 8.6 0 0 1 9.3 3.5a8.6 8.6 0 1 0 11.2 11.2z" fill="currentColor"/></svg>',
+  sun:   '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/></svg>',
+  soundOff: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.2h3.4L12 5.6v12.8L7.4 14.8H4z" fill="currentColor"/><path d="M15.8 9.4l4.8 5.2M20.6 9.4l-4.8 5.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/></svg>',
+  soundOn:  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.2h3.4L12 5.6v12.8L7.4 14.8H4z" fill="currentColor"/><path d="M15.4 8.6a4.8 4.8 0 0 1 0 6.8M18.2 6a8.4 8.4 0 0 1 0 12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/></svg>'
+};
+
+/* ================= 运动学常量 ================= */
+const R      = 44;                 // 车轮视觉半径（触地半径）
+const BB     = { x: 32, y: 10 };   // 五通
+const CR     = 16;                 // 曲柄长度
+const RING   = 20;                 // 牙盘半径
+const COG    = 9;                  // 飞轮半径
+const GEAR   = RING / COG;         // 传动比
+const TAU    = Math.PI * 2;
+const OM     = 3.2;                // 曲柄角速度 rad/s
+
+const HIP_N  = { x: -16, y: -60 };
+const HIP_F  = { x: -19, y: -64 };
+const L1     = 60, L2 = 52;
+
+const SHOULDER = { x: 8,   y: -96 };
+const GRIP     = { x: 124, y: -78 };
+
+const WHEEL_R_M = 0.35;
+const KMH = OM * GEAR * WHEEL_R_M * 3.6;
+
+const setT = (e, v) => e.setAttribute("transform", v);
+const f2   = n => n.toFixed(2);
+
+/* ================= 颜色工具 ================= */
+function hex2rgb(h){
+  const v = parseInt(h.slice(1), 16);
+  return [v >> 16 & 255, v >> 8 & 255, v & 255];
+}
+function mix(a, b, t){
+  return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + ","
+                + Math.round(a[1] + (b[1] - a[1]) * t) + ","
+                + Math.round(a[2] + (b[2] - a[2]) * t) + ")";
+}
+
+/* ================= 背景生成 ================= */
+const TAU_L = 1200;
+function ridgePath(base, amp, phase){
+  const W = 2800;
+  let d = "M-400 " + base;
+  for (let x = -400; x <= W; x += 8){
+    const k = x / TAU_L;
+    const y = base - amp * (
+      0.56 * Math.sin(k * TAU * 2 + phase) +
+      0.30 * Math.sin(k * TAU * 3 + phase * 1.4) +
+      0.14 * Math.sin(k * TAU * 5 + phase * 2.1)
+    );
+    d += "L" + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  return d + "L" + W + " 540L0 540Z";
+}
+$("farPath").setAttribute("d",  ridgePath(400, 80, 0));
+$("nearPath").setAttribute("d", ridgePath(400, 42, 2.3));
+
+/* 星空 */
+(function buildStars(){
+  const g = $("stars");
+  for (let i = 0; i < 80; i++){
+    const s = el("use", {
+      href: "#starArt",
+      transform: "translate(" + (Math.random() * 960).toFixed(1) + " "
+                            + (Math.random() * 360).toFixed(1) + ") scale("
+                            + (0.25 + Math.random() * 0.7).toFixed(2) + ")"
+    }, g);
+    s.setAttribute("class", "star");
+    s.style.animationDuration = (2.4 + Math.random() * 3.8).toFixed(2) + "s";
+    s.style.animationDelay    = (-Math.random() * 6).toFixed(2) + "s";
+  }
+})();
+
+/* 云 */
+const CLOUD_DEFS = [
+  { x: 140, y: 88,  s: 1.35, v: 14 },
+  { x: 460, y: 150, s: 0.72, v: 22 },
+  { x: 700, y: 70,  s: 1.05, v: 18 },
+  { x: 900, y: 198, s: 0.9,  v: 11 },
+  { x: 260, y: 226, s: 0.6,  v: 26 }
+];
+const CLOUDS = CLOUD_DEFS.map(c => {
+  const use = el("use", { href: "#cloudArt", opacity: c.s < 0.8 ? 0.75 : 0.95 }, $("cloudWrap"));
+  return { e: use, x: c.x, y: c.y, s: c.s, v: c.v };
+});
+
+/* 远处树线 */
+(function buildFarTrees(){
+  const g = $("farTrees");
+  const SPAN = 420;
+  const pts = [[36,.62,.9,0],[104,.92,1,1],[176,.7,.92,0],[250,1.05,.96,0],[330,.66,.9,1],[396,.86,.94,0]];
+  for (let k = -1; k <= 3; k++){
+    for (const [x, s, o, t] of pts){
+      el("use", {
+        href: t ? "#treeSil2" : "#treeSil",
+        class: "farTree",
+        transform: "translate(" + (x + k * SPAN).toFixed(1) + " 402) scale(" + s + ")",
+        opacity: o
+      }, g);
+    }
+  }
+})();
+
+/* 路边：灌木 / 路灯 */
+(function buildMidScene(){
+  const g = $("midScene");
+
+  function bush(x, s){
+    const grp = el("g", { transform: "translate(" + x + " 402) scale(" + s + ")" }, g);
+    el("ellipse", { cx: 0,   cy: -10, rx: 26, ry: 14, class: "bush" }, grp);
+    el("ellipse", { cx: -15, cy: -14, rx: 16, ry: 11, class: "bush" }, grp);
+    el("ellipse", { cx: 14,  cy: -13, rx: 15, ry: 10, class: "bush" }, grp);
+    return grp;
+  }
+
+  function lamp(x, s){
+    const grp = el("g", { transform: "translate(" + x + " 402) scale(" + s + ")" }, g);
+    el("path", { d: "M-6 -120L-46 8L46 8L6 -120Z", fill: "url(#lampConeG)", class: "glow" }, grp);
+    el("rect", { x: -1.8, y: -124, width: 3.6, height: 124, rx: 1.8, class: "post" }, grp);
+    el("path", { d: "M-7.5 -122L7.5 -122L5 -137L-5 -137Z", class: "lamp" }, grp);
+    el("path", { d: "M-9 -137Q0 -146 9 -137Z", class: "lamp" }, grp);
+    el("circle", { cx: 0, cy: -129, r: 30, fill: "url(#lampGlowG)", class: "glow" }, grp);
+    el("circle", { cx: 0, cy: -129, r: 4.6, class: "bulb" }, grp);
+    return grp;
+  }
+
+  const SPAN = 780;
+  for (let k = -1; k <= 2; k++){
+    const o = k * SPAN;
+    bush(70 + o, 1);
+    lamp(240 + o, 1);
+    bush(470 + o, .85);
+    lamp(640 + o, .9);
+  }
+})();
+
+/* 漂浮微粒 */
+const POLLEN = [];
+(function buildPollen(){
+  const g = $("pollen");
+  for (let i = 0; i < 20; i++){
+    const c = el("circle", {
+      r: (0.9 + Math.random() * 1.5).toFixed(2),
+      fill: "#fffdf0",
+      opacity: (0.25 + Math.random() * 0.4).toFixed(2)
+    }, g);
+    POLLEN.push({
+      e: c,
+      x: -200 + Math.random() * 1350,
+      y: 60 + Math.random() * 230,
+      ph: Math.random() * TAU,
+      v: 12 + Math.random() * 26,
+      amp: 4 + Math.random() * 9
+    });
+  }
+})();
+
+const FIREFLIES = [];
+(function buildFireflies(){
+  const g = $("fireflies");
+  for (let i = 0; i < 15; i++){
+    const grp = el("g", {}, g);
+    el("circle", { r: 10, fill: "url(#ffG)" }, grp);
+    el("circle", { r: 1.7, fill: "#fffbd6" }, grp);
+    FIREFLIES.push({
+      e: grp,
+      x: -200 + Math.random() * 1350,
+      y: 290 + Math.random() * 130,
+      ph: Math.random() * TAU,
+      v: 7 + Math.random() * 16,
+      amp: 9 + Math.random() * 16
+    });
+  }
+})();
+
+/* ================= 主题色 ================= */
+const THEME = [
+  ["skyA", "stop-color", "#2f86c4", "#03101f"],
+  ["sky0", "stop-color", "#4aa5dd", "#061428"],
+  ["sky1", "stop-color", "#94d3f0", "#0b2440"],
+  ["sky2", "stop-color", "#d8f1fc", "#12395c"],
+  ["sky3", "stop-color", "#f5fdff", "#1a4a70"],
+  ["road0", "stop-color", "#4f5a69", "#232a33"],
+  ["road1", "stop-color", "#3b4451", "#161d25"],
+  ["farPath", "fill", "#8bb9d6", "#17324d"],
+  ["nearPath", "fill", "#6fae7d", "#16352a"],
+  ["roadTop", "fill", "#5d6a7b", "#2f3a46"],
+  ["dashLine", "stroke", "#f2f6fb", "#9fb0c4"],
+  ["bottomLine", "stroke", "#5a6675", "#2c3641"],
+  ["cloudWrap", "fill", "#ffffff", "#26374d"]
+].map(([id, attr, d, n]) => ({ el: $(id), attr, a: hex2rgb(d), b: hex2rgb(n) }));
+
+const FADE = [
+  { el: $("sunGroup"),   from: 1, to: 0 },
+  { el: $("moonGroup"),  from: 0, to: 1 },
+  { el: $("stars"),      from: 0, to: 1 },
+  { el: $("pollen"),     from: 1, to: 0 },
+  { el: $("fireflies"),  from: 0, to: 1 },
+  { el: $("beam"),       from: 0, to: 1 },
+  { el: $("tailLamp"),   from: 0, to: 1 },
+  { el: $("cloudWrap"),  from: 1, to: 0.58 },
+  { el: $("flock"),      from: 1, to: 0.18 }
+];
+
+const CSSVAR = {
+  treeD: [hex2rgb("#6ea3b0"), hex2rgb("#22445e")],
+  bush:  [hex2rgb("#4f8a5e"), hex2rgb("#1e3b2e")],
+  post:  [hex2rgb("#8198ab"), hex2rgb("#3b4b5e")],
+  lamp:  [hex2rgb("#46525f"), hex2rgb("#232e3b")],
+  bulb:  [hex2rgb("#7a8494"), hex2rgb("#ffeaa6")]
+};
+
+let lastTheme = -1;
+function applyTheme(n){
+  if (lastTheme >= 0 && Math.abs(n - lastTheme) < 0.002) return;
+  lastTheme = n;
+  for (const it of THEME) it.el.setAttribute(it.attr, mix(it.a, it.b, n));
+  for (const it of FADE)  it.el.setAttribute("opacity", (it.from + (it.to - it.from) * n).toFixed(3));
+  const st = document.documentElement.style;
+  for (const k in CSSVAR) st.setProperty("--" + k, mix(CSSVAR[k][0], CSSVAR[k][1], n));
+  st.setProperty("--glow", n.toFixed(3));
+  riderEl.style.filter = n > 0.005
+    ? "brightness(" + (1 - 0.32 * n).toFixed(3) + ") saturate(" + (1 - 0.15 * n).toFixed(3) + ")"
+    : "";
+}
+
+/* ================= 几何工具 ================= */
+function knee(H, F){
+  const dx = F.x - H.x, dy = F.y - H.y;
+  const raw = Math.hypot(dx, dy);
+  const d = Math.min(Math.max(raw, Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3);
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const ux = dx / raw, uy = dy / raw;
+  const k1 = { x: H.x + a * ux + h * uy, y: H.y + a * uy - h * ux };
+  const k2 = { x: H.x + a * ux - h * uy, y: H.y + a * uy + h * ux };
+  return k1.x >= k2.x ? k1 : k2;
+}
+
+function wingPath(S, H){
+  /* 从肩部伸向车把的鳍状翅膀：上缘鼓起，末端收窄成“手” */
+  return "M" + f2(S.x) + " " + f2(S.y - 8)
+       + "C" + f2(S.x + 26) + " " + f2(S.y - 18) + ", "
+             + f2(H.x - 46) + " " + f2(H.y - 32) + ", "
+             + f2(H.x - 6)  + " " + f2(H.y - 6)
+       + "C" + f2(H.x + 2)  + " " + f2(H.y - 2) + ", "
+             + f2(H.x + 2)  + " " + f2(H.y + 4) + ", "
+             + f2(H.x - 6)  + " " + f2(H.y + 5)
+       + "C" + f2(H.x - 42) + " " + f2(H.y - 1) + ", "
+             + f2(S.x + 24) + " " + f2(S.y + 18) + ", "
+             + f2(S.x)      + " " + f2(S.y + 7) + "Z";
+}
+
+/* ================= 状态 ================= */
+const riderEl = $("rider");
+let t = 0, last = performance.now(), spd = 1, play = true;
+let nightTarget = 0, night = 0;
+let blinkWait = 2.2, blinkPhase = -1;
+let bellShake = 0, lastClick = 0;
+
+/* ================= 音频 ================= */
+let AC = null, master = null, windGain = null, sndOn = false, windLevel = -1;
+
+function ensureAudio(){
+  if (AC){
+    if (AC.state === "suspended") AC.resume();
+    return;
+  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  try {
+    AC = new Ctx();
+    master = AC.createGain();
+    master.gain.value = 0.9;
+    master.connect(AC.destination);
+
+    const len = Math.floor(AC.sampleRate * 2);
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const src = AC.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const lp = AC.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 480;
+    lp.Q.value = 0.7;
+    windGain = AC.createGain();
+    windGain.gain.value = 0;
+    src.connect(lp).connect(windGain).connect(master);
+    src.start();
+  } catch (err){
+    AC = null;
+  }
+}
+
+function click(){
+  if (!AC || !sndOn) return;
+  const now = AC.currentTime;
+  if (now - lastClick < 0.05) return;
+  lastClick = now;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = "square";
+  o.frequency.setValueAtTime(230, now);
+  o.frequency.exponentialRampToValueAtTime(95, now + 0.06);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.09, now + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  o.connect(g).connect(master);
+  o.start(now); o.stop(now + 0.11);
+}
+
+function ping(when, f, amp, dur){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = "sine";
+  o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(amp, when + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(master);
+  o.start(when); o.stop(when + dur + 0.05);
+}
+
+function ringBell(){
+  ensureAudio();
+  if (!AC) return;
+  if (AC.state === "suspended") AC.resume();
+  const now = AC.currentTime;
+  for (const d of [0, 0.14]){
+    const w = now + d;
+    ping(w, 2100, 0.16, 0.85);
+    ping(w, 3160, 0.09, 0.7);
+    ping(w, 4720, 0.045, 0.5);
+  }
+}
+
+/* ================= 主循环 ================= */
+function frame(now){
+  const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
+  last = now;
+  if (play) t += dt * spd;
+
+  /* ---- 0. 昼夜过渡 ---- */
+  night += (nightTarget - night) * Math.min(1, dt * 2.6);
+  if (Math.abs(nightTarget - night) < 0.0006) night = nightTarget;
+  applyTheme(night);
+
+  if (AC && sndOn){
+    const want = 0.012 + 0.012 * Math.min(1, spd / 2);
+    if (Math.abs(want - windLevel) > 0.002){
+      windGain.gain.setTargetAtTime(want, AC.currentTime, 0.2);
+      windLevel = want;
+    }
+  }
+
+  /* ---- 1. 运动学量 ---- */
+  const crankTravel = t * OM;
+  const wheelTravel = crankTravel * GEAR;
+  const crankAngle  = crankTravel % TAU;
+  const wheelDeg    = (wheelTravel % TAU) * 180 / Math.PI;
+
+  /* ---- 2. 车轮 ---- */
+  setT($("spkR"), "rotate(" + f2(wheelDeg) + ")");
+  setT($("spkF"), "rotate(" + f2(wheelDeg) + ")");
+
+  /* ---- 3. 曲柄与踏板 ---- */
+  const c1x = BB.x + CR * Math.cos(crankAngle);
+  const c1y = BB.y + CR * Math.sin(crankAngle);
+  const c2x = BB.x - CR * Math.cos(crankAngle);
+  const c2y = BB.y - CR * Math.sin(crankAngle);
+
+  const crN = $("crN"), crF = $("crF");
+  crN.setAttribute("x2", f2(c1x)); crN.setAttribute("y2", f2(c1y));
+  crF.setAttribute("x2", f2(c2x)); crF.setAttribute("y2", f2(c2y));
+  setT($("pdN"), "translate(" + f2(c1x) + " " + f2(c1y) + ")");
+  setT($("pdF"), "translate(" + f2(c2x) + " " + f2(c2y) + ")");
+
+  /* ---- 4. 链条 ---- */
+  $("ch").setAttribute("stroke-dashoffset", f2(-((crankTravel * RING) % 10)));
+
+  /* ---- 5. 身体起伏 ---- */
+  const bob = 1.6 * Math.sin(2 * crankAngle);
+  const bx  = -1.2 * Math.sin(2 * crankAngle);
+  setT($("bd"), "translate(" + f2(bx) + " " + f2(bob) + ")");
+
+  /* ---- 6. 腿部 IK ---- */
+  const hipN = { x: HIP_N.x + bx, y: HIP_N.y + bob };
+  const hipF = { x: HIP_F.x + bx, y: HIP_F.y + bob };
+  const kN = knee(hipN, { x: c1x, y: c1y });
+  const kF = knee(hipF, { x: c2x, y: c2y });
+
+  $("lgN").setAttribute("d",
+    "M" + f2(hipN.x) + " " + f2(hipN.y) + "L" + f2(kN.x) + " " + f2(kN.y) + "L" + f2(c1x) + " " + f2(c1y));
+  $("lgF").setAttribute("d",
+    "M" + f2(hipF.x) + " " + f2(hipF.y) + "L" + f2(kF.x) + " " + f2(kF.y) + "L" + f2(c2x) + " " + f2(c2y));
+
+  /* ---- 7. 蹼脚保持水平 ---- */
+  setT($("ftN"), "translate(" + f2(c1x) + " " + f2(c1y) + ")");
+  setT($("ftF"), "translate(" + f2(c2x) + " " + f2(c2y) + ")");
+
+  /* ---- 8. 翅膀 ---- */
+  const sh = { x: SHOULDER.x + bx, y: SHOULDER.y + bob };
+  $("wg").setAttribute("d", wingPath(sh, GRIP));
+  $("wgLine").setAttribute("d",
+    "M" + f2(sh.x + 20) + " " + f2(sh.y - 1) +
+    "C" + f2(sh.x + 44) + " " + f2(sh.y - 2) + ", " +
+    f2(GRIP.x - 40) + " " + f2(GRIP.y + 6) + ", " +
+    f2(GRIP.x - 16) + " " + f2(GRIP.y - 6));
+
+  /* ---- 9. 头 / 尾 / 喉囊 / 围巾 ---- */
+  setT($("hd"), "rotate(" + f2(2.0 * Math.sin(2 * crankAngle)) + " 24 -112)");
+  setT($("tl"), "rotate(" + f2(3 * Math.sin(2 * crankAngle)) + " -60 -110)");
+
+  const pu = 3 * (1 - Math.cos(2 * crankAngle));
+  $("po").setAttribute("d",
+    "M73 -147C82 " + f2(-129 + pu) + " 105 " + f2(-126 + pu) + " 117 -153" +
+    "C102 -158 85 -154 73 -147Z");
+
+  let sd = "M26 -122";
+  for (let i = 1; i <= 7; i++){
+    sd += " L" + (26 - i * 12) + " " + (-122 + Math.sin(t * 7 - i * .8) * (2 + i * 1.1)).toFixed(1);
+  }
+  $("st").setAttribute("d", sd);
+
+  /* ---- 10. 眨眼 ---- */
+  blinkWait -= dt * spd;
+  if (blinkWait <= 0 && blinkPhase < 0) blinkPhase = 0;
+  if (blinkPhase >= 0){
+    blinkPhase += dt * spd / 0.16;
+    if (blinkPhase >= 1){ blinkPhase = -1; blinkWait = 2.4 + Math.random() * 3.4; }
+  }
+  const lidK = blinkPhase >= 0 ? Math.sin(Math.PI * Math.min(1, blinkPhase)) : 0;
+  setT($("lid"), "translate(65 -158) scale(1 " + f2(lidK) + ") translate(-65 158)");
+
+  /* ---- 11. 车铃抖动 ---- */
+  if (bellShake > 0){
+    bellShake = Math.max(0, bellShake - dt);
+    const a = Math.sin(bellShake * 55) * 7 * (bellShake / 0.55);
+    setT($("bell"), "rotate(" + a.toFixed(2) + " 146 -80)");
+  }
+
+  /* ---- 12. 踏板咔哒 ---- */
+  if (play && sndOn && AC){
+    const prev = (((t - dt * spd) * OM) % TAU + TAU) % TAU;
+    const crossed = (prev < Math.PI / 2 && crankAngle >= Math.PI / 2) ||
+                    (prev < Math.PI * 1.5 && crankAngle >= Math.PI * 1.5);
+    if (crossed) click();
+  }
+
+  /* ---- 13. 环境 ---- */
+  $("dashLine").setAttribute("stroke-dashoffset", f2((wheelTravel * R) % 120));
+
+  const oFar  = (t * 18) % TAU_L;
+  const oNear = (t * 47) % TAU_L;
+  setT($("farPath"),  "translate(" + (-oFar).toFixed(1) + " 0)");
+  setT($("nearPath"), "translate(" + (-oNear).toFixed(1) + " 0)");
+
+  setT($("farTrees"), "translate(" + (-((t * 31) % 420)).toFixed(1) + " 0)");
+  setT($("midScene"), "translate(" + (-((t * 205) % 780)).toFixed(1) + " 0)");
+
+  $("sh").setAttribute("rx", f2(124 - bob * 1.6));
+
+  for (const c of CLOUDS){
+    const x = ((c.x - t * c.v) % 1420 + 1420) % 1420 - 230;
+    setT(c.e, "translate(" + x.toFixed(1) + " " + c.y + ") scale(" + c.s + ")");
+  }
+
+  const birdX = -260 + ((t * 34) % 1420);
+  setT($("flock"), "translate(" + birdX.toFixed(1) + " 0)");
+
+  setT($("rays"), "rotate(" + f2((t * 8) % 360) + " 118 72)");
+
+  /* 微粒 */
+  for (const p of POLLEN){
+    p.x -= (p.v + 20) * dt * spd;
+    const y = p.y + Math.sin(t * 1.5 + p.ph) * p.amp;
+    if (p.x < -220){ p.x = 1140; p.y = 60 + Math.random() * 230; }
+    setT(p.e, "translate(" + p.x.toFixed(1) + " " + y.toFixed(1) + ")");
+  }
+  for (const f of FIREFLIES){
+    f.x -= f.v * dt * spd * 0.35;
+    if (f.x < -220) f.x = 1140;
+    const y = f.y + Math.sin(t * 0.9 + f.ph) * f.amp;
+    const a = 0.25 + 0.75 * Math.max(0, Math.sin(t * 2.1 + f.ph));
+    setT(f.e, "translate(" + f.x.toFixed(1) + " " + y.toFixed(1) + ")");
+    f.e.setAttribute("opacity", a.toFixed(2));
+  }
+
+  requestAnimationFrame(frame);
+}
+
+/* ================= 交互 ================= */
+const pb = $("pb"), sv = $("sv"), sp = $("spd");
+const nightBtn = $("nightBtn"), sndBtn = $("sndBtn"), bellBtn = $("bellBtn");
+
+const updSpeed = () => { sv.textContent = (KMH * spd).toFixed(1) + " km/h"; };
+
+function setPlaying(v){
+  play = v;
+  pb.innerHTML = play ? ICON.pause : ICON.play;
+  pb.setAttribute("aria-label", play ? "暂停" : "播放");
+  pb.setAttribute("title", (play ? "暂停" : "播放") + "（空格）");
+}
+
+function setSound(v){
+  sndOn = v;
+  sndBtn.innerHTML = sndOn ? ICON.soundOn : ICON.soundOff;
+  sndBtn.setAttribute("aria-label", sndOn ? "关闭音效" : "开启音效");
+  sndBtn.classList.toggle("on", sndOn);
+  if (sndOn){
+    ensureAudio();
+    if (AC && windGain){
+      windLevel = 0.012 + 0.012 * Math.min(1, spd / 2);
+      windGain.gain.setTargetAtTime(windLevel, AC.currentTime, 0.25);
+    }
+  } else if (AC && windGain){
+    windGain.gain.setTargetAtTime(0, AC.currentTime, 0.2);
+    windLevel = 0;
+  }
+}
+
+function setNight(v){
+  nightTarget = v ? 1 : 0;
+  nightBtn.innerHTML = v ? ICON.sun : ICON.moon;
+  nightBtn.setAttribute("aria-label", v ? "切换为白天" : "切换为夜晚");
+  nightBtn.classList.toggle("on", !!v);
+}
+
+sp.addEventListener("input", () => {
+  spd = parseFloat(sp.value);
+  updSpeed();
+  if (AC && sndOn && windGain){
+    const want = 0.012 + 0.012 * Math.min(1, spd / 2);
+    windGain.gain.setTargetAtTime(want, AC.currentTime, 0.2);
+    windLevel = want;
+  }
+});
+
+pb.addEventListener("click", () => setPlaying(!play));
+
+nightBtn.addEventListener("click", () => setNight(!nightTarget));
+
+sndBtn.addEventListener("click", () => setSound(!sndOn));
+
+bellBtn.addEventListener("click", () => {
+  if (!sndOn) setSound(true);
+  ringBell();
+  bellShake = 0.55;
+});
+
+addEventListener("keydown", e => {
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+  if (/^(input|textarea|select)$/.test(tag)) return;
+  if (e.code === "Space" && tag === "button") return;   // 交给按钮原生行为
+  const k = e.key.toLowerCase();
+  if (e.code === "Space"){ e.preventDefault(); pb.click(); }
+  else if (k === "n"){ nightBtn.click(); }
+  else if (k === "m"){ sndBtn.click(); }
+  else if (k === "b"){ bellBtn.click(); }
+});
+
+
+/* 视口自适应：让 960×540 的场景在任意比例下都不留黑边、不切掉骑手 */
+function fitView(){
+  const svg = $("scene");
+  if (!svg) return;
+  const w = (window.innerWidth || 1280), h = (window.innerHeight || 720), a = Math.max(0.2, w / h);
+  let vw = Math.max(330, 540 * a);        // 竖屏时至少露出这么宽
+  let vh = vw / a;
+  if (vh > 720){ vh = 720; vw = vh * a; }  // 竖屏时别把场景缩得太小
+  const cx = a < 1 ? 462 : 480;
+  const cy = 270;
+  svg.setAttribute("viewBox",
+    (cx - vw / 2).toFixed(1) + " " + (cy - vh / 2).toFixed(1) + " " +
+    vw.toFixed(1) + " " + vh.toFixed(1));
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+}
+addEventListener("resize", fitView);
+fitView();
+
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+
+setNight(false);
+setSound(false);
+updSpeed();
+frame(last);
+</script>
+</body>
+</html>

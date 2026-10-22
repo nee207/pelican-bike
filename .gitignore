@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Logs / local
+*.log
+node_modules/
+.playwright/
+
+# Local preview artifacts
+*.webm
