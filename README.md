@@ -6,11 +6,12 @@
 
 单文件 · 零依赖 · 纯 SVG + 原生 JavaScript · 约 60 FPS
 
+[![demo](https://img.shields.io/badge/demo-live-ff7a3c)](https://nee207.github.io/pelican-bike/)
 ![dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)
 ![build](https://img.shields.io/badge/build-none-2f6fd0)
 ![license](https://img.shields.io/badge/license-MIT-f5a623)
 
-[预览](#-预览) · [特性](#-特性) · [操作](#-操作) · [实现要点](#-实现要点) · [迭代记录](docs/01-process.md) · [会话统计](docs/02-session-stats.md) · [模型与环境](docs/03-model-and-tools.md)
+[**🌐 在线预览**](https://nee207.github.io/pelican-bike/) · [预览](#-预览) · [特性](#-特性) · [操作](#-操作) · [实现要点](#-实现要点) · [迭代记录](docs/01-process.md) · [会话统计](docs/02-session-stats.md) · [模型与环境](docs/03-model-and-tools.md)
 
 </div>
 
@@ -35,6 +36,10 @@
 - **一个文件**：`index.html` 即完整应用，双击即可运行，无需安装、构建或联网。
 
 ## 🚀 快速开始
+
+**在线体验**：<https://nee207.github.io/pelican-bike/>（GitHub Pages，无需安装）
+
+本地运行：
 
 ```bash
 git clone https://github.com/nee207/pelican-bike.git
@@ -131,6 +136,11 @@ pelican-bike/
 - 每一轮做了什么、踩了哪些坑：[docs/01-process.md](docs/01-process.md)
 - 真实的会话统计（Token / 缓存 / 延迟 / 吞吐）：[docs/02-session-stats.md](docs/02-session-stats.md)
 - 模型、推理深度、工具与 DSH 运行环境：[docs/03-model-and-tools.md](docs/03-model-and-tools.md)
+
+## 📦 部署
+
+仓库根目录即站点根目录，`index.html` 可直接由 GitHub Pages（Deploy from a branch → `main` / `root`）托管。
+推送到 `main` 后约 1 分钟自动更新在线预览。
 
 ## 🌐 浏览器支持
 
