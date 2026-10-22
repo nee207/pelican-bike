@@ -11,7 +11,7 @@
 | --- | --- |
 | Harness | DeepSeek Harness（`@deepseek-ai/dsh`）**0.2.1-rc.2** |
 | Agent 预设 | `standard` |
-| 会话 ID | `session-913806a4-749e-424c-8ae3-dda36834ae27` |
+| 会话 ID | `session-913806a4…` |
 | 会话创建 | 2026-10-22 17:17:01（UTC+8） |
 | 会话格式 | v4（`session.v4.jsonl.zstd`，多帧 zstd） |
 | 工作目录 | `/root/dsh` |

@@ -403,14 +403,27 @@
         d="M-0.3 -9L31.4 -10A20 20 0 1 1 20.1 26.1L-5.4 7.2A9 9 0 0 1 -0.3 -9Z"
         fill="none" stroke="#3b4553" stroke-width="3"
         stroke-dasharray="5.5 4.5" stroke-linecap="round"/>
-  <!-- 牙盘 -->
-  <circle cx="32" cy="10" r="20" fill="none" stroke="#222a35" stroke-width="3"/>
-  <circle cx="32" cy="10" r="21.5" fill="none" stroke="#39424e" stroke-width="2.4"
-          stroke-dasharray="2 3.4" opacity=".9"/>
-  <circle cx="32" cy="10" r="14" fill="none" stroke="#2f3846" stroke-width="1.4"/>
-  <!-- 飞轮 -->
-  <circle cx="0" cy="0" r="8.6" fill="none" stroke="#39424e" stroke-width="2.6"
-          stroke-dasharray="2 2.6"/>
+  <!-- 牙盘（随曲柄转动） -->
+  <g id="ringG">
+    <circle cx="32" cy="10" r="20" fill="none" stroke="#222a35" stroke-width="3"/>
+    <circle cx="32" cy="10" r="21.5" fill="none" stroke="#39424e" stroke-width="2.4"
+            stroke-dasharray="2 3.4" opacity=".9"/>
+    <circle cx="32" cy="10" r="14" fill="none" stroke="#2f3846" stroke-width="1.4"/>
+    <g fill="#4a5766">
+      <circle cx="40.1" cy="15.9" r="1.25"/>
+      <circle cx="28.9" cy="19.5" r="1.25"/>
+      <circle cx="22"   cy="10"   r="1.25"/>
+      <circle cx="28.9" cy="0.5"  r="1.25"/>
+      <circle cx="40.1" cy="4.1"  r="1.25"/>
+    </g>
+  </g>
+  <!-- 飞轮（随车轮转动） -->
+  <g id="cogG">
+    <circle r="8.6" fill="none" stroke="#39424e" stroke-width="2.6"
+            stroke-dasharray="2 2.6"/>
+    <circle r="4.6" fill="none" stroke="#39424e" stroke-width="1.6"
+            stroke-dasharray="1.6 3" opacity=".8"/>
+  </g>
 
   <!-- —— 近侧：曲柄 / 踏板 / 腿 / 脚 —— -->
   <line id="crN" x1="32" y1="10" x2="48" y2="10"
@@ -927,11 +940,15 @@ function frame(now){
   const crankAngle  = crankTravel % TAU;
   const wheelDeg    = (wheelTravel % TAU) * 180 / Math.PI;
 
-  /* ---- 2. 车轮 ---- */
+  /* ---- 2. 车轮 / 飞轮 ---- */
   setT($("spkR"), "rotate(" + f2(wheelDeg) + ")");
   setT($("spkF"), "rotate(" + f2(wheelDeg) + ")");
+  setT($("cogG"), "rotate(" + f2(wheelDeg) + ")");
 
   /* ---- 3. 曲柄与踏板 ---- */
+  const crankDeg = crankAngle * 180 / Math.PI;
+  setT($("ringG"), "rotate(" + f2(crankDeg) + " 32 10)");
+
   const c1x = BB.x + CR * Math.cos(crankAngle);
   const c1y = BB.y + CR * Math.sin(crankAngle);
   const c2x = BB.x - CR * Math.cos(crankAngle);

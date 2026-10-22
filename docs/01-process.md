@@ -1,7 +1,7 @@
 # 迭代记录
 
 本文按时间顺序记录项目的每一轮迭代：目标、实现、**发现的问题**、修复方式与验证结果。
-时间均为 UTC+8（Asia/Hong_Kong），数据来自 DSH 会话日志 `session-913806a4-749e-424c-8ae3-dda36834ae27`。
+时间均为 UTC+8（Asia/Hong_Kong），数据来自 DSH 会话日志 `session-913806a4…`。
 
 统计口径见 [02-session-stats.md](02-session-stats.md)。
 
